@@ -1,0 +1,96 @@
+body 
+{ 
+    font-family: sans-serif; 
+    background: #f4f4f9; 
+    padding: 20px; 
+    color: #1e293b; 
+}
+
+.panel 
+{ 
+    background: white; 
+    padding: 15px; 
+    margin-bottom: 15px; 
+    border-radius: 8px; 
+    box-shadow: 0 2px 5px rgba(0,0,0,0.1); 
+}
+
+.layout 
+{ 
+    display: flex; 
+    gap: 20px; 
+    flex-wrap: wrap; 
+}
+
+.controls-panel 
+{ 
+    display: flex; 
+    gap: 20px; 
+    align-items: flex-start; 
+    flex-wrap: wrap; 
+}
+
+button, select 
+{ 
+    padding: 8px 14px; 
+    font-size: 14px; 
+    cursor: pointer; 
+    border-radius: 5px; 
+    border: 1px solid #cbd5e1; 
+    background: #fff; 
+}
+button:hover 
+{ 
+    background: #f1f5f9;
+}
+
+.btn-primary { 
+    background: #2563eb; 
+    color: white; 
+    border: none; 
+    font-weight: bold; 
+}
+
+.btn-primary:hover 
+{ 
+    background: #1d4ed8; 
+}
+
+textarea 
+{ 
+    font-family: monospace; 
+    padding: 6px; 
+    border-radius: 5px; 
+    border: 1px solid #cbd5e1; 
+    margin-top: 5px; 
+}
+
+table 
+{ 
+    border-collapse: collapse; 
+    margin-top: 10px; 
+}
+
+th, td 
+{ 
+    border: 1px solid #999; 
+    width: 32px; 
+    height: 32px; 
+    text-align: center; 
+}
+
+th 
+{ 
+    background: #e2e8f0; 
+}
+
+.active 
+{ 
+    background: #fde047; 
+    font-weight: bold; 
+}
+
+.filled 
+{ 
+    background: #dcfce7; 
+}

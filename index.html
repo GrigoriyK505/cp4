@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>КП №3 — Обхід графа (BFS та DFS)</title>
+    <link rel="stylesheet" href="styles.css">
+    <link rel="icon" href="/images/67.png" type="image/x-icon">
+</head>
+<body>
+    <div class="panel controls-panel">
+        <div>
+            <label><strong>Тип графа:</strong></label>
+            <select id="graphType" onchange="initGraph()">
+                <option>Неорієнтований</option>
+            </select>
+            <label><strong>Тип обходу:</strong></label>
+            <select id="algoType" onchange="initGraph()">
+                <option value="dfs">Пошук у глибину (DFS)</option>
+                <option value="bfs">Пошук у ширину (BFS)</option>
+            </select>
+        </div>
+        <div>
+            <label><strong>Список ребер (перший рядок: вершин ребер):</strong></label><br>
+            <textarea id="edgesInput" rows="4" cols="25">7 9
+2 1
+3 1
+3 2
+2 5
+5 4
+4 2
+3 6
+6 7
+3 7
+            </textarea>
+        </div>
+        <label><strong>Початкова вершина:</strong></label><br>
+        <input type="number" id="startNode" placeholder="Початкова вершина" value="1" min="1">
+        <button onclick="initGraph()" class="btn-primary">Побудувати граф</button>
+    </div>
+    
+    <div class="panel">
+        <button onclick="prevStep()">&lt;= Назад</button>
+        <button onclick="nextStep()">Наступний крок =&gt;</button>
+        <button onclick="reset()">↺ Спочатку</button>
+        <span id="stepInfo" style="margin-left: 15px; font-weight: bold;"></span>
+    </div>
+
+    <div class="panel" id="description" style="border-left: 5px solid #2563eb;"></div>
+
+    <div class="layout">
+        <div class="panel">
+            <h3>Граф (Варіант 22)</h3>
+            <svg id="graph" width="380" height="320">
+                <defs>
+                    <marker id="arrow" viewBox="0 0 10 10" refX="22" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+                        <path d="M 0 0 L 10 5 L 0 10 z" fill="black"/>
+                    </marker>
+                </defs>
+                <g id="lines"></g>
+                <g id="circles"></g>
+            </svg>
+        </div>
+
+        <div class="panel">
+            <div class="layout">
+                <div>
+                    <h3>Матриця суміжності S</h3>
+                    <table id="matrixS"></table>
+                </div>
+                <div>
+                    <h3>Матриця інцидентності I</h3>
+                    <table id="matrixI"></table>
+                </div>
+            </div>
+            <h3>Поточний стан черги/стеку</h3>
+                <div id="structureState"></div>
+                <h3>Перелік вершин обходу</h3>
+            <div id="traversalResult"></div>
+        </div>
+    </div>
+
+    <script src="main.js"></script>
+</body>
+</html>
