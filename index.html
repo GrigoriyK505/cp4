@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>КП №3 — Обхід графа (BFS та DFS)</title>
+    <title>КП №4 — Ейлерові цикли. Гамільтонові цикли</title>
     <link rel="stylesheet" href="styles.css">
     <link rel="icon" href="/images/67.png" type="image/x-icon">
 </head>
@@ -14,10 +14,10 @@
             <select id="graphType" onchange="initGraph()">
                 <option>Неорієнтований</option>
             </select>
-            <label><strong>Тип обходу:</strong></label>
+            <label><strong>Пошук циклу/маршруту:</strong></label>
             <select id="algoType" onchange="initGraph()">
-                <option value="dfs">Пошук у глибину (DFS)</option>
-                <option value="bfs">Пошук у ширину (BFS)</option>
+                <option value="euler">Ейлерів цикл</option>
+                <option value="hamilton">Гамільтонів цикл</option>
             </select>
         </div>
         <div>
@@ -34,7 +34,7 @@
 3 7
             </textarea>
         </div>
-        <label><strong>Початкова вершина:</strong></label><br>
+        <label><strong>Початкова вершина: (якщо вершина не підходить, програма вибере першу доступну)</strong></label><br>
         <input type="number" id="startNode" placeholder="Початкова вершина" value="1" min="1">
         <button onclick="initGraph()" class="btn-primary">Побудувати граф</button>
     </div>
@@ -73,10 +73,10 @@
                     <table id="matrixI"></table>
                 </div>
             </div>
-            <h3>Поточний стан черги/стеку</h3>
-                <div id="structureState"></div>
-                <h3>Перелік вершин обходу</h3>
-            <div id="traversalResult"></div>
+                <h3>Перевірка умов існування</h3>
+                <div id="existenceCheck"></div>
+                <h3>Знайдени цикл/маршрут</h3>
+            <div id="result"></div>
         </div>
     </div>
 

@@ -16,31 +16,42 @@ let coords = {};
 let steps = [];
 let currentStep = 0;
 
-//Вхідні дані
+// Вхідні дані
 function initGraph() {
     const startNode = parseInt(document.getElementById("startNode").value);
     const algo = document.getElementById("algoType").value;
     const rawText = document.getElementById("edgesInput").value.trim();
     const lines = rawText.split("\n").map(line => line.trim()).filter(line => line !== "");
 
+    if (lines.length === 0) return;
+
     const firstLine = lines[0].split(/\s+/);
     n = parseInt(firstLine[0]);
     const m = parseInt(firstLine[1]);
-     if (isNaN(startNode) || startNode < 1 || startNode > n) {
+
+    if (isNaN(startNode) || startNode < 1 || startNode > n) {
         alert("Будь ласка, введіть дійсну початкову вершину від 1 до " + n);
         return;
     }
+
     edges = [];
-    for (let j = 1; j <= m && j < lines.length; j++) 
-    {
+    for (let j = 1; j <= m && j < lines.length; j++) {
         const parts = lines[j].split(/\s+/);
         edges.push([parseInt(parts[0]), parseInt(parts[1])]);
     }
 
+    // Якщо вершин більше 7 — розміщуємо їх по колу, щоб не ламалось малювання
     coords = {};
-    for (let i = 1; i <= n; i++) 
-    {
-        coords[i] = defaultCoords[i];
+    for (let i = 1; i <= n; i++) {
+        if (defaultCoords[i] && n <= 7) {
+            coords[i] = defaultCoords[i];
+        } else {
+            const angle = (2 * Math.PI * (i - 1)) / n - Math.PI / 2;
+            coords[i] = {
+                x: Math.round(190 + 130 * Math.cos(angle)),
+                y: Math.round(160 + 120 * Math.sin(angle))
+            };
+        }
     }
 
     currentStep = 0;
@@ -48,12 +59,31 @@ function initGraph() {
     render();
 }
 
-//Алгоритм
+// Допоміжна функція: кількість досяжних вершин із startV (для перевірки перешийка у Флері)
+function countReachable(matrix, startV) {
+    let vis = Array(n).fill(false);
+    let q = [startV];
+    vis[startV] = true;
+    let count = 1;
+
+    while (q.length > 0) {
+        let u = q.shift();
+        for (let v = 0; v < n; v++) {
+            if (matrix[u][v] === 1 && !vis[v]) {
+                vis[v] = true;
+                count++;
+                q.push(v);
+            }
+        }
+    }
+    return count;
+}
+
+// Основний алгоритм створення кроків
 function createSteps(startNode, algo) {
     steps = [];
     let S = Array.from({ length: n }, () => Array(n).fill(0));
     let I = Array.from({ length: n }, () => Array(edges.length).fill(0));
-
 
     steps.push({
         text: "Початок: створено нульові матриці суміжності S та інцидентності I.",
@@ -61,154 +91,308 @@ function createSteps(startNode, algo) {
         activeEdge: -1, activeRow: -1
     });
 
-    //Матриці
+    // 1. Побудова матриць S та I
     for (let j = 0; j < edges.length; j++) {
         let u = edges[j][0] - 1;
         let v = edges[j][1] - 1;
-            S[u][v] = 1;
-            S[v][u] = 1;
-            if (u === v) I[u][j] = 2;
-            else {
-                I[u][j] = 1;
-                I[v][j] = 1;
-            }
+        S[u][v] = 1;
+        S[v][u] = 1;
+        if (u === v) {
+            I[u][j] = 2;
+        } else {
+            I[u][j] = 1;
+            I[v][j] = 1;
+        }
 
-        const arrowSymbol = "—";
         steps.push({
-            text: `Ребро e${j + 1} (${u + 1} ${arrowSymbol} ${v + 1}): заповнюємо матрицю суміжності S та стовпець e${j + 1} матриці I. (Матриця інцидентності: якщо ребро інцидентне вершині 1, петля - 2; Матриця суміжності: 1 якщо є ребро, 0 якщо немає)`,
+            text: `Ребро e${j + 1} (${u + 1} — ${v + 1}): заповнюємо матрицю суміжності S та стовпець e${j + 1} матриці I.`,
             S: copyMatrix(S), I: copyMatrix(I),
             activeEdge: j, activeRow: -1
         });
     }
 
+    // Степені вершин
+    let deg = Array(n).fill(0);
+    let degText = [];
+    for (let i = 0; i < n; i++) {
+        deg[i] = I[i].reduce((sum, val) => sum + val, 0);
+        degText.push(`v${i + 1}:${deg[i]}`);
 
-    if(algo === "bfs")
-    {
-        let start = startNode - 1;
-        let visited = Array(n).fill(0);
-        let counter = 1;
-        let order = [start + 1];
-        let treeEdges = [];
-        let q = [start];
-        visited[start] = counter;
         steps.push({
-            text: "Починаємо обхід в ширину з вершини " + (start + 1) + ". Відмічаємо її як відвідану та додаємо до черги.",
+            text: `Рахуємо степінь вершини v${i + 1} за ${i + 1}-м рядком матриці інцидентності I: deg(v${i + 1}) = ${deg[i]}.`,
             S: copyMatrix(S), I: copyMatrix(I),
-            activeEdge: -1, activeRow: -1,
-            structureState: "Черга: [" + q.map(x => x + 1).join(", ") + "]",
-            traversalResult: "Порядок обходу: [" + order.join(" → ") + "]",
-            visited: [...visited], treeEdges: [...treeEdges], currentNode: start + 1
+            activeEdge: -1, activeRow: i,
+            existenceCheck: `Степені вершин: [${degText.join(", ")}]`
         });
+    }
+    
+    if (algo === "euler") {
+        let oddVertices = [];
+        for (let i = 0; i < n; i++) {
+            if (deg[i] % 2 !== 0) oddVertices.push(i);
+        }
 
-        while(q.length > 0)
-        {
-            let x = q[0];
-            for(let y = 0; y < n; y++)
-            {
-                if(S[x][y] === 1 && visited[y] === 0)
-                {
-                    counter++;
-                    visited[y] = counter;
-                    order.push(y + 1);
-                    treeEdges.push([x + 1, y + 1]);
-                    q.push(y);
+        let baseCheck = `Степені: [${degText.join(", ")}]. Непарних вершин: ${oddVertices.length}. `;
+        let isCycle = false;
 
-                    steps.push({
-                    text: `З вершини ${x + 1} перейшли до вершини ${y + 1} і додаємо її до черги.`,
-                    S: copyMatrix(S), I: copyMatrix(I),
-                    activeEdge: -1, activeRow: -1,
-                    structureState: "Черга: [" + q.map(x => x + 1).join(", ") + "]",
-                    traversalResult: "Порядок обходу: [" + order.join(" → ") + "]",
-                    visited: [...visited], treeEdges: [...treeEdges], currentNode: y + 1
-                });
-                }
-            }
-            q.shift();
+        if (oddVertices.length === 0) {
+            isCycle = true;
+            baseCheck += "Всі вершини парного степеня — існує ейлерів цикл.";
+        } else if (oddVertices.length === 2) {
+            isCycle = false;
+            baseCheck += `Рівно 2 непарні вершини (v${oddVertices[0] + 1}, v${oddVertices[1] + 1}) — існує ейлерів маршрут.`;
+        } else {
+            baseCheck += "Ейлерів цикл і ейлерів маршрут не існують.";
             steps.push({
-                text: `Видаляємо вершину ${x + 1} з черги.`,
+                text: "Перевірка завершена: граф не відповідає умовам існування ейлерового циклу або маршруту.",
                 S: copyMatrix(S), I: copyMatrix(I),
                 activeEdge: -1, activeRow: -1,
-                structureState: "Черга: [" + q.map(x => x + 1).join(", ") + "]",
-                traversalResult: "Порядок обходу: [" + order.join(" → ") + "]",
-                visited: [...visited], treeEdges: [...treeEdges], currentNode: x + 1
+                existenceCheck: baseCheck,
+                result: "Ейлерів цикл та маршрут відсутні."
+            });
+            return;
+        }
+
+        // Вибір стартової вершини
+        let curr = startNode - 1;
+        let startNote = "";
+        if (!isCycle && !oddVertices.includes(curr)) {
+            curr = oddVertices[0];
+            startNote = ` (Обрана вершина ${startNode} парна, тому для маршруту автоматично починаємо з непарної вершини ${curr + 1}).`;
+        } else if (deg[curr] === 0) { // Якщо обрана вершина із степенем 0, беремо першу доступну
+            curr = deg.findIndex(d => d > 0);
+        }
+
+        steps.push({
+            text: `Умова виконана! Починаємо алгоритм Флері з вершини ${curr + 1}.${startNote}`,
+            S: copyMatrix(S), I: copyMatrix(I),
+            activeEdge: -1, activeRow: -1,
+            existenceCheck: baseCheck,
+            currentNode: curr + 1,
+            result: `Поточний шлях: ${curr + 1}`
+        });
+
+        let tempS = copyMatrix(S);
+        let eulerPath = [curr + 1];
+        let eulerEdges = [];
+
+        while (eulerEdges.length < edges.length) {
+            let neighbors = [];
+            for (let u = 0; u < n; u++) {
+                if (tempS[curr][u] === 1) neighbors.push(u);
+            }
+
+            if (neighbors.length === 0) break;
+
+            let nextV = neighbors[0];
+            let bridgeInfo = "єдине доступне ребро";
+
+            if (neighbors.length > 1) {
+                let foundNonBridge = false;
+                for (let u of neighbors) {
+                    let before = countReachable(tempS, curr);
+                    tempS[curr][u] = 0;
+                    tempS[u][curr] = 0;
+                    let after = countReachable(tempS, curr);
+                    tempS[curr][u] = 1;
+                    tempS[u][curr] = 1;
+
+                    if (before === after) {
+                        nextV = u;
+                        foundNonBridge = true;
+                        bridgeInfo = "ребро не є перешийком";
+                        break;
+                    }
+                }
+                if (!foundNonBridge) {
+                    bridgeInfo = "усі ребра є перешийками, беремо перше";
+                }
+            }
+
+            // Викреслюємо ребро з графа
+            tempS[curr][nextV] = 0;
+            tempS[nextV][curr] = 0;
+
+            eulerEdges.push([curr + 1, nextV + 1]);
+            eulerPath.push(nextV + 1);
+            let prevV = curr;
+            curr = nextV;
+
+            steps.push({
+                text: `Крок Флері: з вершини ${prevV + 1} переходимо у ${curr + 1} (${bridgeInfo}) та викреслюємо ребро (${prevV + 1}—${curr + 1}).`,
+                S: copyMatrix(S), I: copyMatrix(I),
+                activeEdge: -1, activeRow: -1,
+                existenceCheck: baseCheck,
+                treeEdges: [...eulerEdges],
+                currentNode: curr + 1,
+                result: `${isCycle ? "Ейлерів цикл" : "Ейлерів маршрут"}: ${eulerPath.join(" → ")}`
+            });
+        }
+
+        const label = isCycle ? "Знайдено ейлерів цикл" : "Знайдено ейлерів маршрут";
+        const edgesStr = eulerEdges.map(e => `(${e[0]},${e[1]})`).join(" → ");
+        steps.push({
+            text: `Алгоритм Флері завершено. ${label}!`,
+            S: copyMatrix(S), I: copyMatrix(I),
+            activeEdge: -1, activeRow: -1,
+            existenceCheck: baseCheck,
+            treeEdges: [...eulerEdges],
+            currentNode: -1,
+            result: `${label}:\nВершини: ${eulerPath.join(" → ")}\nРебра: ${edgesStr}`
+        });
+    }
+
+    else if (algo === "hamilton") {
+        // Перевірка необхідної умови циклу: deg(v) >= 2
+        let minDeg = Math.min(...deg);
+        let necCond = minDeg >= 2;
+
+        // Перевірка достатньої умови Дірака: deg(v) >= n / 2
+        let diracCond = deg.every(d => d >= n / 2);
+
+        // Перевірка достатньої умови Оре: для всіх несуміжних x, y: deg(x) + deg(y) >= n
+        let oreCond = true;
+        for (let i = 0; i < n; i++) {
+            for (let j = i + 1; j < n; j++) {
+                if (S[i][j] === 0 && (deg[i] + deg[j] < n)) {
+                    oreCond = false;
+                }
+            }
+        }
+
+        let checkMsg = `Необхідна умова циклу (deg ≥ 2): ${necCond ? "виконана" : "НЕ виконана"}. ` +
+                       `Умова Дірака (deg ≥ ${n / 2}): ${diracCond ? "виконана" : "не виконана"}. ` +
+                       `Умова Оре: ${oreCond ? "виконана" : "не виконана"}.`;
+
+        steps.push({
+            text: "Перевірили умови існування гамільтонового циклу. Запускаємо пошук із поверненням (backtracking).",
+            S: copyMatrix(S), I: copyMatrix(I),
+            activeEdge: -1, activeRow: -1,
+            existenceCheck: checkMsg
+        });
+
+        let foundCycle = null;
+        let foundPath = null;
+
+        // Функція пошуку з поверненням (backtracking) від заданої стартової вершини
+        function backtrack(curr, visited, path, recordSteps) {
+            if (foundCycle) return;
+
+            if (path.length === n) {
+                // Усі вершини відвідано: перевіряємо, чи можна замкнути цикл
+                if (S[curr][path[0]] === 1) {
+                    foundCycle = [...path, path[0]];
+                } else if (!foundPath) {
+                    foundPath = [...path];
+                }
+                return;
+            }
+
+            for (let next = 0; next < n; next++) {
+                if (S[curr][next] === 1 && !visited[next]) {
+                    visited[next] = true;
+                    path.push(next);
+
+                    if (recordSteps && steps.length < 150) {
+                        let currentEdges = [];
+                        for (let k = 0; k < path.length - 1; k++) {
+                            currentEdges.push([path[k] + 1, path[k + 1] + 1]);
+                        }
+                        let visitOrder = Array(n).fill(0);
+                        path.forEach((vIdx, orderIdx) => visitOrder[vIdx] = orderIdx + 1);
+
+                        steps.push({
+                            text: `Переходимо з вершини ${curr + 1} у невідвідану вершину ${next + 1}.`,
+                            S: copyMatrix(S), I: copyMatrix(I),
+                            activeEdge: -1, activeRow: -1,
+                            existenceCheck: checkMsg,
+                            treeEdges: currentEdges,
+                            visited: visitOrder,
+                            currentNode: next + 1,
+                            result: `Поточний шлях: ${path.map(x => x + 1).join(" → ")}`
+                        });
+                    }
+
+                    backtrack(next, visited, path, recordSteps);
+                    if (foundCycle) return;
+
+                    // Крок назад (backtrack)
+                    path.pop();
+                    visited[next] = false;
+                }
+            }
+        }
+
+        // Спочатку шукаємо від обраної користувачем startNode
+        let startIdx = startNode - 1;
+        let vis = Array(n).fill(false);
+        vis[startIdx] = true;
+        backtrack(startIdx, vis, [startIdx], true);
+
+        // Якщо від startNode не знайшлося, перевіряємо інші стартові вершини (важливо для маршруту!)
+        if (!foundCycle) {
+            for (let s = 0; s < n; s++) {
+                if (s === startIdx) continue;
+                let visOther = Array(n).fill(false);
+                visOther[s] = true;
+                backtrack(s, visOther, [s], false);
+                if (foundCycle) break;
+            }
+        }
+
+        if (foundCycle) {
+            let cycleEdges = [];
+            for (let k = 0; k < foundCycle.length - 1; k++) {
+                cycleEdges.push([foundCycle[k] + 1, foundCycle[k + 1] + 1]);
+            }
+            let visitOrder = Array(n).fill(0);
+            for (let k = 0; k < n; k++) visitOrder[foundCycle[k]] = k + 1;
+
+            steps.push({
+                text: "Пошук завершено: знайдено гамільтонів цикл!",
+                S: copyMatrix(S), I: copyMatrix(I),
+                activeEdge: -1, activeRow: -1,
+                existenceCheck: checkMsg,
+                treeEdges: cycleEdges,
+                visited: visitOrder,
+                currentNode: -1,
+                result: `Знайдено гамільтонів цикл:\n${foundCycle.map(x => x + 1).join(" → ")}`
+            });
+        } else if (foundPath) {
+            let pathEdges = [];
+            for (let k = 0; k < foundPath.length - 1; k++) {
+                pathEdges.push([foundPath[k] + 1, foundPath[k + 1] + 1]);
+            }
+            let visitOrder = Array(n).fill(0);
+            foundPath.forEach((vIdx, orderIdx) => visitOrder[vIdx] = orderIdx + 1);
+
+            steps.push({
+                text: "Пошук завершено: гамільтонів цикл відсутній, але знайдено гамільтонів маршрут!",
+                S: copyMatrix(S), I: copyMatrix(I),
+                activeEdge: -1, activeRow: -1,
+                existenceCheck: checkMsg,
+                treeEdges: pathEdges,
+                visited: visitOrder,
+                currentNode: -1,
+                result: `Гамільтонів цикл відсутній.\nЗнайдено гамільтонів маршрут:\n${foundPath.map(x => x + 1).join(" → ")}`
+            });
+        } else {
+            steps.push({
+                text: "Пошук завершено: у графі немає ні гамільтонового циклу, ні гамільтонового маршруту.",
+                S: copyMatrix(S), I: copyMatrix(I),
+                activeEdge: -1, activeRow: -1,
+                existenceCheck: checkMsg,
+                result: "Гамільтонів цикл та гамільтонів маршрут відсутні."
             });
         }
     }
-
-
-    else if(algo === "dfs")
-    {
-        let start = startNode - 1;
-        let visited = Array(n).fill(0);
-        let counter = 1;
-        let stack = [start];
-        let order = [start + 1];
-        let treeEdges = [];
-        visited[start] = counter;
-        steps.push({
-            text: "Починаємо обхід в глибину з вершини " + (start + 1) + ". Відмічаємо її як відвідану та додаємо до стеку.",
-            S: copyMatrix(S), I: copyMatrix(I),
-            activeEdge: -1, activeRow: -1,
-            structureState: "Стек: [" + stack.map(x => x + 1).join(", ") + "]",
-            traversalResult: "Порядок обходу: [" + order.join(" → ") + "]",
-            visited: [...visited], treeEdges: [...treeEdges], currentNode: start + 1
-        });
-
-        while(stack.length > 0)
-        {
-            let x = stack[stack.length - 1];
-            let foundNext = false;
-            for(let y = 0; y < n; y++)
-            {
-                if(S[x][y] === 1 && visited[y] === 0)
-                {
-                    counter++;
-                    visited[y] = counter;
-                    order.push(y + 1);
-                    foundNext = true;
-                    treeEdges.push([x + 1, y + 1]);
-                    stack.push(y);
-                    steps.push({
-                    text: `З верхівки стеку (${x + 1}) переходимо в суміжну невідвідану вершину ${y + 1}, додаємо її в стек.`,
-                    S: copyMatrix(S), I: copyMatrix(I),
-                    activeEdge: -1, activeRow: -1,
-                    structureState: "Стек: [" + stack.map(x => x + 1).join(", ") + "]",
-                    traversalResult: "Порядок обходу: [" + order.join(" → ") + "]",
-                    visited: [...visited], treeEdges: [...treeEdges], currentNode: y + 1
-                });
-                break;
-                }
-            }
-            
-            if(!foundNext) {
-                stack.pop();
-                steps.push({
-                    text: `У вершини ${x + 1} більше немає невідвіданих сусідів. Видаляємо її зі стеку (повертаємось назад).`,
-                    S: copyMatrix(S), I: copyMatrix(I),
-                    activeEdge: -1, activeRow: -1,
-                    structureState: "Стек: [" + stack.map(x => x + 1).join(", ") + "]",
-                    traversalResult: "Порядок обходу: [" + order.join(" → ") + "]",
-                    visited: [...visited], treeEdges: [...treeEdges], currentNode: x + 1
-                });
-            }
-        }
-    }
-    steps.push({
-        text: "Обхід завершено.",
-        S: copyMatrix(S), I: copyMatrix(I),
-        activeEdge: -1, activeRow: -1,
-        structureState: "",
-        traversalResult: "Порядок обходу: " + (steps[steps.length - 1].traversalResult ? steps[steps.length - 1].traversalResult.split(": ")[1] : "") + "",
-        visited: [...(steps[steps.length - 1].visited || [])], treeEdges: [...(steps[steps.length - 1].treeEdges || [])], currentNode: -1
-    });
 }
-
 
 function copyMatrix(matrix) {
     return matrix.map(row => [...row]);
 }
 
-//Кроки
+// Відображення кроків
 function render() {
     let state = steps[currentStep];
     document.getElementById("description").innerText = state.text;
@@ -232,15 +416,15 @@ function render() {
     let circlesHtml = "";
     for (let i = 1; i <= n; i++) {
         let p = coords[i];
-        if(!p) continue;
+        if (!p) continue;
         let visitOrder = state.visited ? state.visited[i - 1] : 0;
         let fillColor = "#2563eb";
         if (state.currentNode === i) fillColor = "#facc15";
         else if (visitOrder > 0) fillColor = "#16a34a";
-        
+
         circlesHtml += `<circle cx="${p.x}" cy="${p.y}" r="16" fill="${fillColor}" />`;
         circlesHtml += `<text x="${p.x}" y="${p.y + 5}" text-anchor="middle" fill="white" font-weight="bold">${i}</text>`;
-        if(visitOrder > 0){
+        if (visitOrder > 0) {
             circlesHtml += `<text x="${p.x + 20}" y="${p.y - 10}" font-size="12" fill="black" font-weight="bold">[${visitOrder}]</text>`;
         }
     }
@@ -248,10 +432,8 @@ function render() {
 
     document.getElementById("matrixS").innerHTML = buildTableHtml(state.S, n, -1, -1);
     document.getElementById("matrixI").innerHTML = buildTableHtml(state.I, edges.length, state.activeRow, state.activeEdge);
-    document.getElementById("structureState").innerText = state.structureState || "";
-    document.getElementById("traversalResult").innerText = state.traversalResult || "";
-
-
+    document.getElementById("existenceCheck").innerText = state.existenceCheck || "";
+    document.getElementById("result").innerText = state.result || "";
 }
 
 function buildTableHtml(matrix, cols, activeRow, activeCol) {
@@ -274,7 +456,7 @@ function buildTableHtml(matrix, cols, activeRow, activeCol) {
     return html;
 }
 
-//Кнопки
+// Кнопки
 function nextStep() { if (currentStep < steps.length - 1) { currentStep++; render(); } }
 function prevStep() { if (currentStep > 0) { currentStep--; render(); } }
 function reset() { currentStep = 0; render(); }
