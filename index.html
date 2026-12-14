@@ -9,16 +9,20 @@
 </head>
 <body>
     <div class="panel controls-panel">
-        <div>
-            <label><strong>Тип графа:</strong></label>
-            <select id="graphType" onchange="initGraph()">
-                <option>Неорієнтований</option>
-            </select>
-            <label><strong>Пошук циклу/маршруту:</strong></label>
-            <select id="algoType" onchange="initGraph()">
-                <option value="euler">Ейлерів цикл</option>
-                <option value="hamilton">Гамільтонів цикл</option>
-            </select>
+        <div class="options">
+            <div>
+                <label><strong>Тип графа:</strong></label>
+                <select id="graphType" onchange="initGraph()">
+                    <option>Неорієнтований</option>
+                </select>
+            </div>
+            <div>
+                <label><strong>Пошук циклу/маршруту:</strong></label>
+                <select id="algoType" onchange="initGraph()">
+                    <option value="euler">Ейлерів цикл</option>
+                    <option value="hamilton">Гамільтонів цикл</option>
+                </select>
+            </div>
         </div>
         <div>
             <label><strong>Список ребер (перший рядок: вершин ребер):</strong></label><br>
@@ -34,8 +38,10 @@
 3 7
             </textarea>
         </div>
-        <label><strong>Початкова вершина: (якщо вершина не підходить, програма вибере першу доступну)</strong></label><br>
-        <input type="number" id="startNode" placeholder="Початкова вершина" value="1" min="1">
+        <div class="start-node">
+            <label><strong>Початкова вершина: (якщо вершина не підходить, програма вибере першу доступну)</strong></label><br>
+            <input type="number" id="startNode" placeholder="Початкова вершина" value="1" min="1">
+        </div>
         <button onclick="initGraph()" class="btn-primary">Побудувати граф</button>
     </div>
     
